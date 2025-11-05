@@ -2,13 +2,9 @@
 
 A minimal Vue 3 + Vite + Tailwind frontend that lists news articles aggregated by the backend. The UI focuses on a single articles table with server-side pagination, search, sorting, and refresh.
 
-Highlights added:
-- Reusable Pagination component with page numbers, Previous/Next arrows, and ellipses (e.g., for 220 items with page size 10 → 1 2 3 4 5 6 7 8 9 10 … 22).
-- Consistent loading UX: a button spinner on Refresh and an overlay spinner over the table during requests.
-
 ## Requirements coverage
 
-According to the Backend Developer Challenge (see attachment):
+According to the Backend Developer Challenge:
 - Data aggregation and storage: handled by the backend (Laravel). This frontend triggers a refresh via `POST /api/articles/refresh` (falls back to `GET`), and consumes data from `GET /api/articles`.
 - API endpoints for retrieving: implemented usage via search, sorting, and pagination query parameters.
 - Best practices (DRY, KISS, SOLID): code separated into views, layout, and isolated API layer; typed interfaces; small composable logic.
