@@ -35,7 +35,7 @@ npm run dev
 Open: http://localhost:5173/
 
 ## Environment
-- The backend base URL is set to `http://innoscripta.test/api` inside the code. If different, update `API_BASE` in `ArticlesList.vue` (or centralize via environment variable like `VITE_API_BASE`).
+- The backend base URL is set to `http://127.0.0.1:8000/api` inside the code. If different, update `API_BASE` in `ArticlesList.vue` (or centralize via environment variable like `VITE_API_BASE`).
 
 ## Pagination usage
 The `Pagination` component is controlled by the parent. Minimal example:
