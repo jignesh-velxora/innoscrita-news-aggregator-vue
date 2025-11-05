@@ -1,220 +1,116 @@
-# TailAdmin Vue - Free Vue.js Tailwind CSS Admin Dashboard Template
+# Innoscripta News Aggregator Frontend
 
-TailAdmin Vue is a free, open-source admin dashboard template **built on Vue.js**, popular and progressive JavaScript
-framework, and **Tailwind CSS**. This **powerful combination** provides developers with an extensive library of
-essential components, elements, and pages to launch a comprehensive and data-centric back-end, dashboard, or admin panel
-solution for any Vue.js based web projects.
+A minimal Vue 3 + Vite + Tailwind frontend that lists news articles aggregated by the backend. The UI focuses on a single articles table with server-side pagination, search, sorting, and refresh.
 
-![TailAdmin Vue.js Dashboard Preview](./banner.png)
+Highlights added:
+- Reusable Pagination component with page numbers, Previous/Next arrows, and ellipses (e.g., for 220 items with page size 10 → 1 2 3 4 5 6 7 8 9 10 … 22).
+- Consistent loading UX: a button spinner on Refresh and an overlay spinner over the table during requests.
 
-With TailAdmin Vue, you can leverage **Vue.js 3** features such as declarative rendering, component-based architecture,
-Vue Router for routing, and Pinia for state management. It also utilizes the power of Tailwind CSS for rapid UI
-development with its low-level utility classes and responsive design capabilities.
+## Requirements coverage
 
-## Overview
+According to the Backend Developer Challenge (see attachment):
+- Data aggregation and storage: handled by the backend (Laravel). This frontend triggers a refresh via `POST /api/articles/refresh` (falls back to `GET`), and consumes data from `GET /api/articles`.
+- API endpoints for retrieving: implemented usage via search, sorting, and pagination query parameters.
+- Best practices (DRY, KISS, SOLID): code separated into views, layout, and isolated API layer; typed interfaces; small composable logic.
 
-TailAdmin provides essential UI components and layouts for building feature-rich, data-driven admin dashboards and control panels. It's built on:
-
-- Vue 3.x (Vite)
-- Tailwind CSS 4.x
+## Tech stack
+- Vue 3 (Composition API)
+- Vite
 - TypeScript
+- Tailwind CSS
 
-### Quick Links
+## Project structure (relevant)
+- `src/components/layout/SimpleLayout.vue` — minimal header/footer layout with title “Innoscripta News Aggrigator”.
+- `src/components/common/Pagination.vue` — reusable, controlled pagination UI (props: `total`, `pageSize=10`, `currentPage`, `siblingCount=1`, `boundaryCount=1`; emits: `update:currentPage`).
+- `src/views/ArticlesList.vue` — server-side table with search, sort, pagination, refresh, and loading overlay.
+- `src/views/ArticleView.vue` — article detail view.
+- `src/router/index.ts` — only two routes: `/` and `/articles/:id`.
+- `src/App.vue` — wraps with ThemeProvider only, no sidebar.
 
-- [✨ Visit Website](https://tailadmin.com)
-- [📄 Documentation](https://tailadmin.com/docs)
-- [⬇️ Download](https://tailadmin.com/download)
-- [🖌️ Figma Design File (Community Edition)](https://www.figma.com/community/file/1463141366275764364)
-- [⚡ Get PRO Version](https://tailadmin.com/pricing)
+## Running locally
+```
+npm install
+npm run dev
+```
+Open: http://localhost:5173/
 
-### Demos
+## Environment
+- The backend base URL is set to `http://innoscripta.test/api` inside the code. If different, update `API_BASE` in `ArticlesList.vue` (or centralize via environment variable like `VITE_API_BASE`).
 
-- [Free Version](https://free-vue-demo.tailadmin.com/)
-- [Pro Version](https://vue-demo.tailadmin.com)
+## Pagination usage
+The `Pagination` component is controlled by the parent. Minimal example:
 
-### Other Versions
+```
+<Pagination
+  :total="220"
+  :page-size="10"
+  v-model:currentPage="page"
+  :sibling-count="1"
+  :boundary-count="1"
+  @update:currentPage="goToPage"
+/>
+```
+- Emits `update:currentPage` with the selected page number.
+- Uses ellipses for long ranges and disables arrows at the ends.
+- Styling is Tailwind-friendly and matches the rest of the UI.
 
-- [HTML Version](https://github.com/TailAdmin/tailadmin-free-tailwind-dashboard-template)
-- [Next.js Version](https://github.com/TailAdmin/free-nextjs-admin-dashboard)
-- [React Version](https://github.com/TailAdmin/free-react-tailwind-admin-dashboard)
-- [Angular Version](https://github.com/TailAdmin/free-angular-tailwind-dashboard)
+## Loading UX
+- Button spinner: the Refresh button shows a spinner and is disabled while requests are in flight.
+- Table overlay: a semi-transparent overlay with a spinner is displayed over the table while data is being fetched or refreshed.
+- Implementation details:
+  - `loading` manages the data fetch state; `refreshLoading` manages the refresh endpoint state.
+  - `tableLoading = loading || refreshLoading` controls the overlay visibility.
 
-## Installation
+## API contract expected by the frontend
+- List articles: `GET /api/articles`
+  - Query params:
+    - `page`: number (default 1)
+    - `per_page`: number (default 10)
+    - `search`: string
+    - `sort_by`: one of `title`, `source`, `author`, `published_at`
+    - `sort_dir`: `asc` | `desc`
+  - Response shapes supported (any of):
+    1) Laravel pagination:
+       - `{ data: Article[], meta: { total, per_page, current_page } }`
+    2) Generic pagination:
+       - `{ items: Article[], total: number }`
+    3) Array: `Article[]`
 
-### Prerequisites
+- Refresh aggregation: `POST /api/articles/refresh` (frontend will attempt POST, then fallback to GET if POST fails)
 
-To get started with TailAdmin, ensure you have the following prerequisites installed and set up:
+- Get article by id: `GET /api/articles/:id` (optional, used by detail view when route state is absent)
 
-- Node.js 18.x or later (recommended to use Node.js 20.x or later)
-- Recommended IDE Setup: [VSCode](https://code.visualstudio.com/) + [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+### Article fields used
+- `id`, `title`, `author`, `source` or `source_name`, `published_at` or `publishedAt`, `url`, `description` or `content`.
 
-#### Type Support for `.vue` Imports in TS
+## Tests and code quality
+- Recommended setup (to be added if not present):
+  - Vitest + Vue Test Utils
+  - Unit tests for `ArticlesList.vue` and `ArticleView.vue` to cover:
+    - Query param formation for search/sort/pagination
+    - Rendering of table rows and empty/loading states
+    - Refresh behavior invoking `/articles/refresh` and refetching
+    - Detail view fetching by id and using route state
+  - Coverage target: 80%+ statements/branches/functions/lines.
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-### Cloning the Repository
-
-Clone the repository using the following command:
-
-```bash
-git clone https://github.com/TailAdmin/vue-tailwind-admin-dashboard.git
+### Suggested scripts
+Add to `package.json` once tests are added:
+```
+"scripts": {
+  "test": "vitest --run",
+  "test:watch": "vitest",
+  "coverage": "vitest run --coverage"
+}
 ```
 
-> Windows Users: place the repository near the root of your drive if you face issues while cloning.
+## Coding standards
+- Keep views thin and delegate API calls to a dedicated module.
+- Use TypeScript types for API responses and models.
+- Keep components focused on a single responsibility.
 
-1. Install dependencies:
+## Sharing with backend repo
+- This README describes endpoints and payloads the frontend expects.
+- Coordinate on exact query parameter names and response shapes; adjust the API client or backend accordingly.
 
-   ```bash
-   npm install
-   # or
-   yarn install
-   ```
-
-2. Start the development server:
-
-   ```bash
-   npm run dev
-   # or
-   yarn dev
-   ```
-
-3. Production build:
-   ```bash
-   npm run build
-   # or
-   yarn build
-   ```
-
-## Feature Comparison
-
-### Free Version
-
-- 1 Unique Dashboard
-- 50+ Dashboard UI components
-- Basic Figma design files
-- Community support
-
-### Pro Version
-
-- 7 Unique Dashboards: Analytics, Ecommerce, Marketing, CRM, Stocks (more coming soon)
-- 500+ dashboard components and UI elements
-- Complete Figma design file
-- Email support
-
-To learn more about pro version features and pricing, visit our [pricing page](https://tailadmin.com/pricing).
-
-## Components
-
-TailAdmin is a pre-designed starting point for building a web-based dashboard using Vue.js and Tailwind CSS. The template includes:
-
-- Sophisticated and accessible sidebar
-- Data visualization components
-- Prebuilt profile management and 404 page
-- Tables and Charts(Line and Bar)
-- Authentication forms and input elements
-- Alerts, Dropdowns, Modals, Buttons and more
-- Can't forget Dark Mode 🕶️
-
-All components are built with Vue and styled using Tailwind CSS for easy customization.
-
-## Features
-
-**💎 High-quality, Premium Modern Design:**
-A thoughtfully designed dashboard template with a deep focus on UX/UI, already trusted and utilized by over 10K+ web apps worldwide.
-
-**✨ Vue 3:**
-Get enhanced performance with the latest Vue version.
-
-**⚡ Vite Build System:**
-Enjoy quick development with Vite, ensuring fast code compilation.
-
-**🔀 Vue Router:**
-Manage app navigation with ease using Vue Router for seamless transitions.
-
-**💡 Reactive Utilities:**
-Enhance component reactivity with @vueuse/core utilities.
-
-**📊 Charting with ApexCharts:**
-Visualize data with ApexCharts for beautiful analytics.
-
-**🗺️ Vector Maps with JSVectorMap:**
-Easily integrate interactive vector maps with JSVectorMap.
-
-**🖌️ UI with Tailwind CSS:**
-Frontend UI built on the powerful and versatile Tailwind CSS framework.
-
-**💫 TypeScript Support:**
-Write safer, maintainable code with TailAdmin Vue's TypeScript Support.
-
-**✅ Linting and Formatting:**
-Maintain a clean codebase with built-in linting and formatting.
-
-**🗃️ State Management with Pinia:**
-Handle your app's state with Pinia for clean, organized code.
-
-## Update Logs
-
-### Version 2.0.1 - [February 27, 2025]
-
-#### Update Overview
-
-- Upgraded to Tailwind CSS v4 for better performance and efficiency.
-- Updated class usage to match the latest syntax and features.
-- Replaced deprecated class and optimized styles.
-
-#### Next Steps
-
-- Run npm install or yarn install to update dependencies.
-- Check for any style changes or compatibility issues.
-- Refer to the Tailwind CSS v4 [Migration Guide](https://tailwindcss.com/docs/upgrade-guide) on this release. if needed.
-- This update keeps the project up to date with the latest Tailwind improvements. 🚀
-
-### Version 2.0.0 - [February 2025]
-
-Major update with Vue 3 migration and comprehensive redesign.
-
-#### Major Improvements
-
-- Complete migration to Vue 3 Composition API
-- Updated to Vue Router 4
-- Enhanced user interface with new Vue 3 components
-- Improved performance with Vue 3's virtual DOM
-- Better accessibility and responsive design
-
-#### New Features
-
-- Redesigned dashboards (Ecommerce, Analytics, Marketing, CRM)
-- Collapsible sidebar with Vue 3 integration
-- Enhanced navigation with Vue Router 4
-- Real-time chat functionality
-- Full-featured calendar with drag-and-drop
-- Advanced table components
-- Updated data visualization with ApexCharts
-
-#### Breaking Changes
-
-- Requires Vue 3 and Vue Router 4
-- Chart components migrated to ApexCharts for Vue 3
-- Modified routing implementation
-- Updated component APIs for Vue 3 compatibility
-
-[Read more](https://tailadmin.com/docs/update-logs/vue) on this release.
-
-### Version 1.0.2 - [June 19, 2024]
-
-#### Issues
-
-- Fix Mobile Menu Hamburger Icon issue.
-
-### Version 1.0.1 - [Feb 08, 2024]
-
-#### Enhancements
-
-- Make it functional [Multiselect Dropdown/Form Elements].
-- Delete SelectGroup Components then create a SelectGroup folder and create two files under this
-  folder SelectGroupOne.vue SelectGroupTwo.vue [Select Group/Form Elements & Layout].
-- Update style.css file.
-
-### Version 1.0.0 - Initial Release - [Jan 22, 2024]
-
-- Initial release of TailAdmin Vue.
+## Notes
+- The UI is intentionally minimal per requirements. If additional filters (date, category, source) are added by the backend, extend the query builder and add corresponding controls above the table.
